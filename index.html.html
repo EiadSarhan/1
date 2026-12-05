@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindSprint — Memory & Attention Practice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- Toast / Message Banner (replaces alert/confirm) -->
+  <div id="toastBanner" class="fixed top-4 right-4 z-50 hidden max-w-sm w-full sm:w-auto">
+    <div id="toastInner" class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium bg-slate-900 text-slate-100 border-slate-700">
+      <span id="toastMessage"></span>
+      <button id="toastClose" type="button" class="text-slate-400 hover:text-white font-bold px-1.5 cursor-pointer" aria-label="Dismiss message">✕</button>
+    </div>
+  </div>
+
+  <!-- App Container -->
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg shadow-indigo-500/20">
+            M
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base sm:text-lg tracking-tight text-white">MindSprint</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/20">
+                Practice Mode
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 hidden sm:block">Single-player memory & selective attention training</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="headerTotalRounds" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700/80 tabular-nums">
+            0 rounds saved
+          </span>
+          <button
+            id="navHomeBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+          >
+            Choose Game
+          </button>
+          <button
+            id="navBoardBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition cursor-pointer"
+          >
+            Podium & Sheet
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <!-- VIEW 1: GAME SELECTOR -->
+      <section id="viewSelector" class="space-y-6">
+        <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/50 border border-slate-800 p-6 sm:p-8 shadow-xl">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div class="space-y-2 max-w-2xl">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full">
+                Single-Round Practice Mode
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Pick one game to train right now
+              </h1>
+              <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Play a single round of Word Memory Recall or Color Attention (Stroop)—no forced two-stage sequence. Every round saves automatically to your browser and ranks your score on your personal podium sheet.
+              </p>
+            </div>
+
+            <!-- Quick Timer Pace Toggle for Fast Testing / Drills -->
+            <div class="bg-slate-950/75 border border-slate-800 rounded-2xl p-4 space-y-2 lg:w-72 shrink-0">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Timer Pace</span>
+                <span id="paceBadge" class="text-xs font-semibold text-emerald-400">Standard (60s/20s/60s)</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  id="paceStandardBtn"
+                  type="button"
+                  class="py-2 px-3 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow transition cursor-pointer"
+                >
+                  Standard
+                </button>
+                <button
+                  id="paceQuickBtn"
+                  type="button"
+                  class="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                >
+                  Quick (10s/5s/15s)
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 leading-snug">
+                Default Word Memory uses 60s memorize, 20s blank, and 60s recall.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Game Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Word Memory Card -->
+          <div class="group rounded-3xl bg-slate-900 border border-slate-800 hover:border-indigo-500/60 p-6 sm:p-7 flex flex-col justify-between shadow-lg transition">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 font-bold text-lg">
+                  100
+                </div>
+                <span class="text-xs font-medium px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  100 Word Lists
+                </span>
+              </div>
+
+              <div>
+                <h2 class="text-xl font-bold text-white group-hover:text-indigo-300 transition">
+                  Word Memory Recall
+                </h2>
+                <p class="text-sm text-slate-400 mt-1 leading-relaxed">
+                  Study 12 words, sit through a blank distraction pause, then type as many as you remember from memory.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-2.5">
+                  <div id="cardMemStudySec" class="text-sm font-bold text-indigo-300 tabular-nums">60s</div>
+                  <div class="text-[11px] text-slate-400">Memorize</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-2.5">
+                  <div id="cardMemBlankSec" class="text-sm font-bold text-amber-300 tabular-nums">20s</div>
+                  <div class="text-[11px] text-slate-400">Blank Pause</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-2.5">
+                  <div id="cardMemRecallSec" class="text-sm font-bold text-emerald-300 tabular-nums">60s</div>
+                  <div class="text-[11px] text-slate-400">Type & Recall</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+              <div class="text-xs text-slate-400">
+                Best: <span id="bestMemorySummary" class="font-semibold text-white">—</span>
+              </div>
+              <button
+                id="startMemoryBtn"
+                type="button"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition cursor-pointer"
+              >
+                Start Word Memory
+              </button>
+            </div>
+          </div>
+
+          <!-- Stroop Attention Card -->
+          <div class="group rounded-3xl bg-slate-900 border border-slate-800 hover:border-emerald-500/60 p-6 sm:p-7 flex flex-col justify-between shadow-lg transition">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 font-bold text-lg">
+                  100
+                </div>
+                <span class="text-xs font-medium px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  100 Color Sequences
+                </span>
+              </div>
+
+              <div>
+                <h2 class="text-xl font-bold text-white group-hover:text-emerald-300 transition">
+                  Color Attention (Stroop)
+                </h2>
+                <p class="text-sm text-slate-400 mt-1 leading-relaxed">
+                  Select the <strong class="text-slate-200">INK COLOR</strong>—not the word meaning—across 30 trials as quickly and accurately as you can.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-2.5">
+                  <div class="text-sm font-bold text-emerald-300">30 Trials</div>
+                  <div class="text-[11px] text-slate-400">Color-Word</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-2.5">
+                  <div class="text-sm font-bold text-sky-300">100 Sets</div>
+                  <div class="text-[11px] text-slate-400">No Repeats</div>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 p-2.5">
+                  <div class="text-sm font-bold text-purple-300">Speed + Acc</div>
+                  <div class="text-[11px] text-slate-400">Ranked Score</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+              <div class="text-xs text-slate-400">
+                Best: <span id="bestStroopSummary" class="font-semibold text-white">—</span>
+              </div>
+              <button
+                id="startStroopBtn"
+                type="button"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 transition cursor-pointer"
+              >
+                Start Color Attention
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent History Quick Strip -->
+        <div id="homeRecentBanner" class="hidden rounded-2xl bg-slate-900/80 border border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Saved Progress Ready</div>
+            <p id="homeRecentText" class="text-sm text-slate-300"></p>
+          </div>
+          <button
+            id="openBoardFromHomeBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer shrink-0"
+          >
+            View Podium & Sheet →
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ACTIVE GAME -->
+      <section id="viewGame" class="hidden space-y-6">
+        <!-- Top Round Status Bar -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="phaseBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                Memorize Words
+              </span>
+              <span id="roundSetIndicator" class="text-xs sm:text-sm text-slate-400 font-medium">
+                List #1 of 100
+              </span>
+            </div>
+            <p id="phaseInstruction" class="text-sm text-slate-300"></p>
+          </div>
+
+          <div class="flex items-center gap-3 self-end sm:self-center">
+            <div class="text-right">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Timer</div>
+              <div id="roundTimerDisplay" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+                01:00
+              </div>
+            </div>
+            <button
+              id="skipPhaseBtn"
+              type="button"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+            >
+              Skip Phase
+            </button>
+            <button
+              id="quitRoundBtn"
+              type="button"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-800/60 transition cursor-pointer"
+            >
+              Quit
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+          <div id="roundProgressBar" class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 100%;"></div>
+        </div>
+
+        <!-- MEMORY GAME STAGE -->
+        <div id="memoryStage" class="hidden rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 shadow-xl animate-pop">
+          <!-- Phase 1: Memorize 12 Words -->
+          <div id="memPhaseStudy" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white">Memorize These 12 Words</h2>
+                <p class="text-sm text-slate-400">Focus on each word—the screen will go blank automatically when time runs out.</p>
+              </div>
+              <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 self-start sm:self-auto">
+                12 Target Words
+              </span>
+            </div>
+
+            <div id="memoryWordsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button
+                id="memDoneStudyingBtn"
+                type="button"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/20 transition cursor-pointer"
+              >
+                I'm Ready for Blank Pause →
+              </button>
+            </div>
+          </div>
+
+          <!-- Phase 2: Blank Screen Pause -->
+          <div id="memPhaseBlank" class="hidden py-16 sm:py-24 flex flex-col items-center justify-center text-center space-y-4 select-none">
+            <div class="w-16 h-16 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-500 text-2xl font-bold">
+              •••
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-200">Blank Hold Phase</h2>
+            <p class="text-sm text-slate-400 max-w-md">
+              No words shown. Hold the words in your working memory until the recall box opens.
+            </p>
+            <div id="blankCountdownBig" class="text-4xl font-extrabold text-amber-300 tabular-nums pt-1">20s</div>
+          </div>
+
+          <!-- Phase 3: Recall Input -->
+          <div id="memPhaseRecall" class="hidden space-y-5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-white">Type Every Word You Remember</h2>
+              <p class="text-sm text-slate-400 mt-1">
+                Separate words with spaces, commas, or new lines. Spelling tolerance handles minor typos, and duplicates count once.
+              </p>
+            </div>
+
+            <textarea
+              id="recallInput"
+              rows="6"
+              placeholder="Type remembered words here, e.g. river, lantern, harbor, velvet..."
+              class="w-full rounded-2xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 p-4 text-base text-white placeholder-slate-500 outline-none transition"
+            ></textarea>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs sm:text-sm text-slate-400">
+                Words entered: <span id="liveWordCount" class="font-bold text-white tabular-nums">0</span>
+              </div>
+              <button
+                id="submitRecallBtn"
+                type="button"
+                class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 transition cursor-pointer"
+              >
+                Submit & See Podium Rank
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STROOP GAME STAGE -->
+        <div id="stroopStage" class="hidden rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 shadow-xl animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-slate-800">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Rule: Pick the INK COLOR</span>
+              <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Ignore what the word says—tap its display color</h2>
+            </div>
+            <div class="flex items-center gap-4 text-right tabular-nums">
+              <div>
+                <div class="text-[11px] uppercase text-slate-400">Trial</div>
+                <div id="stroopTrialCounter" class="text-lg font-extrabold text-white">1 / 30</div>
+              </div>
+              <div>
+                <div class="text-[11px] uppercase text-slate-400">Correct</div>
+                <div id="stroopCorrectCounter" class="text-lg font-extrabold text-emerald-400">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stimulus Box -->
+          <div class="my-8 py-10 sm:py-14 rounded-3xl bg-slate-950 border border-slate-800/90 flex flex-col items-center justify-center px-4">
+            <div id="stroopStimulusWord" class="text-5xl sm:text-7xl font-black tracking-wider select-none transition-transform duration-100">
+              RED
+            </div>
+            <div id="stroopFeedbackPill" class="mt-4 h-6 text-xs font-semibold text-slate-400"></div>
+          </div>
+
+          <!-- 4 Color Choice Buttons -->
+          <div id="stroopChoicesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <p class="text-xs text-slate-500 text-center mt-5">
+            Tip: You can also press keys <span class="text-slate-300 font-semibold">1, 2, 3, 4</span> on your keyboard.
+          </p>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ROUND RESULT + PODIUM + SHEET PREVIEW -->
+      <section id="viewResults" class="hidden space-y-6">
+        <!-- Current Round Summary & Podium Placement -->
+        <div id="currentRoundCard" class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="resultGameLabel" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                  Round Complete
+                </span>
+                <span id="resultSetBadge" class="text-xs font-medium text-slate-400"></span>
+              </div>
+              <h1 id="resultHeadline" class="text-2xl sm:text-3xl font-extrabold text-white"></h1>
+              <p id="resultSubline" class="text-sm text-slate-300"></p>
+            </div>
+
+            <!-- Podium Position Callout -->
+            <div id="podiumPlacementBox" class="rounded-2xl bg-slate-950/90 border border-amber-400/30 p-4 sm:p-5 lg:w-80 shrink-0 space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Your Podium Standing</div>
+              <div id="podiumRankHeadline" class="text-2xl font-black text-white tabular-nums">#1 on Podium</div>
+              <p id="podiumRankDetail" class="text-xs text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Metric Pills -->
+          <div id="resultMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Matched Words Chip Breakdown (for Memory rounds) -->
+          <div id="matchedWordsPanel" class="hidden rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Target Word List Check</div>
+            <div id="matchedWordsChips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- What Else Do You Want to Play? -->
+          <div class="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-bold text-white">What else do you want to play next?</div>
+              <p class="text-xs text-slate-400">Jump straight into another single round or stay and inspect your sorted score sheet.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                id="nextPlayMemoryBtn"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-600/20 transition cursor-pointer"
+              >
+                Play Word Memory
+              </button>
+              <button
+                id="nextPlayStroopBtn"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-600/20 transition cursor-pointer"
+              >
+                Play Color Attention
+              </button>
+              <button
+                id="nextBackSelectorBtn"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition cursor-pointer"
+              >
+                Back to Menu
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PODIUM & SORTED SHEET PREVIEW SECTION -->
+        <div class="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 shadow-xl space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-white">Personal Podium & Score Sheet Preview</h2>
+              <p class="text-sm text-slate-400">
+                All past rounds sorted from best to lowest, showing where your current round sits on the podium.
+              </p>
+            </div>
+
+            <!-- Game Board Switcher -->
+            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 self-start md:self-auto">
+              <button
+                id="tabMemoryBoardBtn"
+                type="button"
+                class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition cursor-pointer"
+              >
+                Word Memory Sheet
+              </button>
+              <button
+                id="tabStroopBoardBtn"
+                type="button"
+                class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+              >
+                Color Attention Sheet
+              </button>
+            </div>
+          </div>
+
+          <!-- Top 3 Podium Cards -->
+          <div id="podiumTopThreeGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Sheet Preview Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Spreadsheet Preview (Sorted Best → Lowest)
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="copySheetCsvBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+              >
+                Copy Sheet Rows (CSV)
+              </button>
+              <button
+                id="clearHistoryBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-950/50 hover:bg-rose-900/60 text-rose-200 border border-rose-800/60 transition cursor-pointer"
+              >
+                Clear Saved Scores
+              </button>
+            </div>
+          </div>
+
+          <!-- Sheet Table -->
+          <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/70">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead id="sheetTableHead" class="bg-slate-900/95 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                <!-- Populated by JS -->
+              </thead>
+              <tbody id="sheetTableBody" class="divide-y divide-slate-800/70 tabular-nums">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 py-4 px-4 text-center text-xs text-slate-500">
+      MindSprint Cognitive Practice • 100 Word Lists & 100 Color Sequences • Saved locally in your browser
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 100 DISTINCT WORD LISTS (12 WORDS EACH) & 100 DISTINCT STROOP SEQUENCES
+    // =========================================================================
+    const WORD_BANK = [
+      "apple", "river", "lantern", "harbor", "velvet", "marble", "comet", "cedar", "quartz", "falcon",
+      "meadow", "anchor", "prism", "breeze", "canyon", "cobalt", "dagger", "ember", "fable", "glacier",
+      "horizon", "ivory", "jungle", "kernel", "legend", "monarch", "nectar", "oasis", "pebble", "quiver",
+      "ripple", "summit", "timber", "urchin", "voyage", "willow", "zenith", "acorn", "beacon", "clover",
+      "dolphin", "eclipse", "fjord", "garnet", "hammock", "igloo", "jasmine", "kayak", "lotus", "magnet",
+      "nebula", "orchard", "parrot", "quill", "rocket", "saffron", "topaz", "umbrella", "vortex", "walnut",
+      "xenon", "yonder", "zephyr", "amber", "bison", "coral", "drift", "falconry", "geyser", "harbor",
+      "iris", "jester", "kestrel", "lagoon", "marrow", "narwhal", "opal", "prairie", "quartzite", "raven",
+      "sailor", "tundra", "utopia", "valley", "whistle", "yarrow", "zodiac", "almond", "boulder", "cinder",
+      "dunes", "falcon", "granite", "heather", "island", "juniper", "knoll", "locket", "moss", "nova",
+      "otter", "pine", "quail", "reef", "spruce", "thorn", "vale", "wren", "birch", "crest",
+      "fern", "grove", "hawk", "lark", "maple", "owl", "pike", "reed", "sage", "tulip"
+    ];
+
+    // Deduplicated clean pool of 120 distinct words
+    const CLEAN_WORD_POOL = Array.from(new Set(WORD_BANK));
+
+    function seededRandom(seed) {
+      let t = seed >>> 0;
+      return function () {
+        t += 0x6D2B79F5;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffleWithRng(arr, rng) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Build 100 distinct 12-word lists
+    const WORD_LISTS_100 = (() => {
+      const lists = [];
+      const seenSignatures = new Set();
+      let salt = 101;
+      while (lists.length < 100) {
+        const rng = seededRandom(salt * 7919 + lists.length * 104729);
+        const picked = shuffleWithRng(CLEAN_WORD_POOL, rng).slice(0, 12);
+        const sig = picked.slice().sort().join("|");
+        if (!seenSignatures.has(sig)) {
+          seenSignatures.add(sig);
+          lists.push({
+            id: lists.length + 1,
+            label: `List #${lists.length + 1} of 100`,
+            words: picked
+          });
+        }
+        salt++;
+      }
+      return lists;
+    })();
+
+    const STROOP_COLORS = [
+      { key: "RED", label: "Red", hex: "#f87171", btnBg: "bg-rose-600 hover:bg-rose-500", ring: "ring-rose-400/40" },
+      { key: "BLUE", label: "Blue", hex: "#60a5fa", btnBg: "bg-blue-600 hover:bg-blue-500", ring: "ring-blue-400/40" },
+      { key: "GREEN", label: "Green", hex: "#4ade80", btnBg: "bg-emerald-600 hover:bg-emerald-500", ring: "ring-emerald-400/40" },
+      { key: "YELLOW", label: "Yellow", hex: "#facc15", btnBg: "bg-amber-500 hover:bg-amber-400 text-slate-950", ring: "ring-amber-300/40" }
+    ];
+
+    // Build 100 distinct 30-trial Stroop sequences (15 incongruent, 15 congruent)
+    const STROOP_SEQUENCES_100 = (() => {
+      const sequences = [];
+      const seenSigs = new Set();
+      let salt = 505;
+      while (sequences.length < 100) {
+        const rng = seededRandom(salt * 6133 + sequences.length * 97241);
+        const trialTypes = [];
+        for (let i = 0; i < 15; i++) trialTypes.push(true);  // incongruent
+        for (let i = 0; i < 15; i++) trialTypes.push(false); // congruent
+        const shuffledTypes = shuffleWithRng(trialTypes, rng);
+
+        const trials = shuffledTypes.map((isIncongruent) => {
+          const ink = STROOP_COLORS[Math.floor(rng() * STROOP_COLORS.length)];
+          let wordObj = ink;
+          if (isIncongruent) {
+            const others = STROOP_COLORS.filter((c) => c.key !== ink.key);
+            wordObj = others[Math.floor(rng() * others.length)];
+          }
+          return {
+            word: wordObj.key,
+            inkKey: ink.key,
+            inkLabel: ink.label,
+            inkHex: ink.hex,
+            incongruent: isIncongruent
+          };
+        });
+
+        const sig = trials.map((t) => `${t.word[0]}${t.inkKey[0]}`).join("");
+        if (!seenSigs.has(sig)) {
+          seenSigs.add(sig);
+          sequences.push({
+            id: sequences.length + 1,
+            label: `Sequence #${sequences.length + 1} of 100`,
+            trials
+          });
+        }
+        salt++;
+      }
+      return sequences;
+    })();
+
+    // =========================================================================
+    // 2. STORAGE & STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEY_RECORDS = "mindsprint_practice_records_v1";
+    const STORAGE_KEY_USED_MEM = "mindsprint_used_mem_lists_v1";
+    const STORAGE_KEY_USED_STR = "mindsprint_used_stroop_seqs_v1";
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error("Failed to load records:", err);
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+      } catch (err) {
+        console.error("Failed to save records:", err);
+        showToast("Could not save to browser storage.", "warn");
+      }
+    }
+
+    function loadUsedIds(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveUsedIds(storageKey, ids) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(ids));
+      } catch (_) {}
+    }
+
+    // Pick from the 100 sets without repeating until all 100 are cycled, avoiding back-to-back repeats
+    function pickNextSetId(storageKey, lastUsedId) {
+      let used = loadUsedIds(storageKey).filter((id) => id >= 1 && id <= 100);
+      let available = [];
+      for (let id = 1; id <= 100; id++) {
+        if (!used.includes(id)) available.push(id);
+      }
+      if (available.length === 0) {
+        used = [];
+        for (let id = 1; id <= 100; id++) {
+          if (id !== lastUsedId) available.push(id);
+        }
+        if (available.length === 0) available = [1];
+      }
+      const chosen = available[Math.floor(Math.random() * available.length)];
+      used.push(chosen);
+      saveUsedIds(storageKey, used);
+      return chosen;
+    }
+
+    const state = {
+      records: loadRecords(),
+      lastUsedMemoryId: null,
+      lastUsedStroopId: null,
+      quickPace: false,
+      activeView: "selector", // "selector" | "game" | "results"
+      activeBoardTab: "memory", // "memory" | "stroop"
+      latestRecordId: null,
+
+      // Active round state
+      round: null,
+      timerInterval: null,
+      phaseDurationSec: 60,
+      phaseRemainingSec: 60
+    };
+
+    function getMemoryDurations() {
+      if (state.quickPace) {
+        return { study: 10, blank: 5, recall: 15 };
+      }
+      return { study: 60, blank: 20, recall: 60 };
+    }
+
+    // =========================================================================
+    // 3. TOAST & FORMATTING HELPERS
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(msg, tone = "info") {
+      const banner = document.getElementById("toastBanner");
+      const inner = document.getElementById("toastInner");
+      const textEl = document.getElementById("toastMessage");
+
+      textEl.textContent = msg;
+      inner.className = "flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium ";
+      if (tone === "success") {
+        inner.className += "bg-emerald-950/95 text-emerald-100 border-emerald-700";
+      } else if (tone === "warn") {
+        inner.className += "bg-amber-950/95 text-amber-100 border-amber-700";
+      } else {
+        inner.className += "bg-slate-900/95 text-slate-100 border-slate-700";
+      }
+
+      banner.classList.remove("hidden");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 3600);
+    }
+
+    function hideToast() {
+      document.getElementById("toastBanner").classList.add("hidden");
+      clearTimeout(toastTimeout);
+    }
+
+    function formatClock(sec) {
+      const safe = Math.max(0, Math.ceil(sec));
+      const mins = Math.floor(safe / 60);
+      const rem = safe % 60;
+      return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    function formatDateTime(ts) {
+      try {
+        return new Date(ts).toLocaleString([], {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function ordinalSuffix(n) {
+      const mod100 = n % 100;
+      if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+      switch (n % 10) {
+        case 1: return `${n}st`;
+        case 2: return `${n}nd`;
+        case 3: return `${n}rd`;
+        default: return `${n}th`;
+      }
+    }
+
+    // =========================================================================
+    // 4. SCORING & PODIUM RANKING ENGINE
+    // =========================================================================
+    function levenshteinDistance(a, b) {
+      const m = a.length;
+      const n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function isWordMatch(guess, target) {
+      if (guess === target) return true;
+      if (target.length >= 5 && Math.abs(guess.length - target.length) <= 1) {
+        return levenshteinDistance(guess, target) <= 1;
+      }
+      return false;
+    }
+
+    function scoreWordRecall(targetWords, rawInput) {
+      const tokens = (rawInput || "")
+        .toLowerCase()
+        .replace(/[^a-z\s-]/g, " ")
+        .split(/[\s,]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const uniqueGuesses = Array.from(new Set(tokens));
+      const matchedSet = new Set();
+
+      uniqueGuesses.forEach((guess) => {
+        targetWords.forEach((target) => {
+          if (!matchedSet.has(target) && isWordMatch(guess, target)) {
+            matchedSet.add(target);
+          }
+        });
+      });
+
+      return {
+        score: matchedSet.size,
+        total: targetWords.length,
+        matchedWords: Array.from(matchedSet),
+        totalTokensTyped: tokens.length
+      };
+    }
+
+    // Composite Stroop score: rewards accuracy first and faster completion time out of 1000 pts
+    function computeStroopCompositeScore(correctCount, totalTrials, elapsedSec) {
+      const safeTotal = Math.max(1, totalTrials);
+      const accuracyRatio = correctCount / safeTotal;
+      const clampedSec = Math.max(6, Math.min(180, elapsedSec));
+      const speedBonus = Math.max(0, (120 - clampedSec) / 120); // up to +250 pts
+      return Math.round(accuracyRatio * 750 + speedBonus * 250);
+    }
+
+    function getRankedRecords(records, gameType) {
+      const filtered = records.filter((r) => r.game === gameType);
+      const sorted = filtered.slice().sort((a, b) => {
+        if (gameType === "memory") {
+          if (b.score !== a.score) return b.score - a.score;
+          return b.timestamp - a.timestamp;
+        } else {
+          if (b.compositeScore !== a.compositeScore) return b.compositeScore - a.compositeScore;
+          if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+          if (a.elapsedSec !== b.elapsedSec) return a.elapsedSec - b.elapsedSec;
+          return b.timestamp - a.timestamp;
+        }
+      });
+
+      // Standard competition ranking (1, 1, 3...) when tied on primary score
+      let currentRank = 1;
+      return sorted.map((rec, idx) => {
+        if (idx > 0) {
+          const prev = sorted[idx - 1];
+          const tied =
+            gameType === "memory"
+              ? rec.score === prev.score
+              : rec.compositeScore === prev.compositeScore;
+          if (!tied) {
+            currentRank = idx + 1;
+          }
+        }
+        return { ...rec, rank: currentRank };
+      });
+    }
+
+    // =========================================================================
+    // 5. TIMER & GAMEPLAY CONTROLLERS
+    // =========================================================================
+    function clearTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function updateTimerVisuals() {
+      const display = document.getElementById("roundTimerDisplay");
+      const bar = document.getElementById("roundProgressBar");
+      display.textContent = formatClock(state.phaseRemainingSec);
+
+      const pct = state.phaseDurationSec > 0
+        ? Math.max(0, Math.min(100, (state.phaseRemainingSec / state.phaseDurationSec) * 100))
+        : 0;
+      bar.style.width = `${pct}%`;
+
+      const blankBig = document.getElementById("blankCountdownBig");
+      if (blankBig && state.round && state.round.game === "memory" && state.round.phase === "blank") {
+        blankBig.textContent = `${Math.max(0, Math.ceil(state.phaseRemainingSec))}s`;
+      }
+    }
+
+    function startCountdown(durationSec, onComplete) {
+      clearTimer();
+      state.phaseDurationSec = durationSec;
+      state.phaseRemainingSec = durationSec;
+      updateTimerVisuals();
+
+      const tickMs = 250;
+      const startPerf = performance.now();
+
+      state.timerInterval = setInterval(() => {
+        const elapsedSec = (performance.now() - startPerf) / 1000;
+        const remaining = Math.max(0, durationSec - elapsedSec);
+        state.phaseRemainingSec = remaining;
+        updateTimerVisuals();
+
+        if (remaining <= 0) {
+          clearTimer();
+          onComplete();
+        }
+      }, tickMs);
+    }
+
+    function startMemoryRound() {
+      clearTimer();
+      const setId = pickNextSetId(STORAGE_KEY_USED_MEM, state.lastUsedMemoryId);
+      state.lastUsedMemoryId = setId;
+      const listObj = WORD_LISTS_100.find((l) => l.id === setId) || WORD_LISTS_100[0];
+      const durations = getMemoryDurations();
+
+      state.round = {
+        game: "memory",
+        setId: listObj.id,
+        setLabel: listObj.label,
+        words: listObj.words,
+        phase: "study" // "study" -> "blank" -> "recall"
+      };
+
+      switchView("game");
+      document.getElementById("memoryStage").classList.remove("hidden");
+      document.getElementById("stroopStage").classList.add("hidden");
+      document.getElementById("recallInput").value = "";
+      document.getElementById("liveWordCount").textContent = "0";
+
+      enterMemoryPhase("study", durations.study);
+    }
+
+    function enterMemoryPhase(phaseName, durationSec) {
+      clearTimer();
+      state.round.phase = phaseName;
+      state.phaseDurationSec = durationSec;
+      state.phaseRemainingSec = durationSec;
+
+      const badge = document.getElementById("phaseBadge");
+      const setInd = document.getElementById("roundSetIndicator");
+      const instr = document.getElementById("phaseInstruction");
+      const skipBtn = document.getElementById("skipPhaseBtn");
+
+      const studyEl = document.getElementById("memPhaseStudy");
+      const blankEl = document.getElementById("memPhaseBlank");
+      const recallEl = document.getElementById("memPhaseRecall");
+
+      studyEl.classList.add("hidden");
+      blankEl.classList.add("hidden");
+      recallEl.classList.add("hidden");
+
+      setInd.textContent = state.round.setLabel;
+
+      if (phaseName === "study") {
+        badge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30";
+        badge.textContent = "Step 1 • Memorize";
+        instr.textContent = `Study all 12 words before the screen goes blank (${durationSec}s).`;
+        skipBtn.textContent = "Skip to Blank";
+        studyEl.classList.remove("hidden");
+
+        const grid = document.getElementById("memoryWordsGrid");
+        grid.innerHTML = state.round.words
+          .map(
+            (word, idx) => `
+              <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-300 text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+                  ${idx + 1}
+                </span>
+                <span class="text-base sm:text-lg font-bold text-white capitalize tracking-tight">
+                  ${word}
+                </span>
+              </div>
+            `
+          )
+          .join("");
+
+        startCountdown(durationSec, () => {
+          enterMemoryPhase("blank", getMemoryDurations().blank);
+        });
+      } else if (phaseName === "blank") {
+        badge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30";
+        badge.textContent = "Step 2 • Blank Hold";
+        instr.textContent = `Blank screen active for ${durationSec}s—keep the words in mind.`;
+        skipBtn.textContent = "Skip to Recall";
+        blankEl.classList.remove("hidden");
+
+        startCountdown(durationSec, () => {
+          enterMemoryPhase("recall", getMemoryDurations().recall);
+        });
+      } else if (phaseName === "recall") {
+        badge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+        badge.textContent = "Step 3 • Recall";
+        instr.textContent = `Type as many words as you remember within ${durationSec}s.`;
+        skipBtn.textContent = "Finish Early";
+        recallEl.classList.remove("hidden");
+
+        setTimeout(() => {
+          const input = document.getElementById("recallInput");
+          if (input) input.focus();
+        }, 50);
+
+        startCountdown(durationSec, () => {
+          finalizeMemoryRound();
+        });
+      }
+    }
+
+    function advanceMemoryPhase() {
+      if (!state.round || state.round.game !== "memory") return;
+      const durations = getMemoryDurations();
+
+      if (state.round.phase === "study") {
+        enterMemoryPhase("blank", durations.blank);
+      } else if (state.round.phase === "blank") {
+        enterMemoryPhase("recall", durations.recall);
+      } else if (state.round.phase === "recall") {
+        finalizeMemoryRound();
+      }
+    }
+
+    function finalizeMemoryRound() {
+      if (!state.round || state.round.game !== "memory") return;
+      clearTimer();
+
+      const rawText = document.getElementById("recallInput").value || "";
+      const scored = scoreWordRecall(state.round.words, rawText);
+
+      const newRecord = {
+        id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        game: "memory",
+        timestamp: Date.now(),
+        setId: state.round.setId,
+        setLabel: state.round.setLabel,
+        score: scored.score,
+        totalWords: scored.total,
+        matchedWords: scored.matchedWords,
+        targetWords: state.round.words,
+        typedCount: scored.totalTokensTyped
+      };
+
+      state.records.unshift(newRecord);
+      saveRecords(state.records);
+      state.latestRecordId = newRecord.id;
+      state.activeBoardTab = "memory";
+      state.round = null;
+
+      switchView("results");
+    }
+
+    function startStroopRound() {
+      clearTimer();
+      const setId = pickNextSetId(STORAGE_KEY_USED_STR, state.lastUsedStroopId);
+      state.lastUsedStroopId = setId;
+      const seqObj = STROOP_SEQUENCES_100.find((s) => s.id === setId) || STROOP_SEQUENCES_100[0];
+
+      state.round = {
+        game: "stroop",
+        setId: seqObj.id,
+        setLabel: seqObj.label,
+        trials: seqObj.trials,
+        currentIndex: 0,
+        correctCount: 0,
+        startTimeMs: performance.now(),
+        trialStartMs: performance.now(),
+        reactionTimesMs: []
+      };
+
+      switchView("game");
+      document.getElementById("memoryStage").classList.add("hidden");
+      document.getElementById("stroopStage").classList.remove("hidden");
+
+      const badge = document.getElementById("phaseBadge");
+      const setInd = document.getElementById("roundSetIndicator");
+      const instr = document.getElementById("phaseInstruction");
+      const skipBtn = document.getElementById("skipPhaseBtn");
+
+      badge.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+      badge.textContent = "Color Attention Round";
+      setInd.textContent = `${seqObj.label} • 30 Trials`;
+      instr.textContent = "Tap the button matching the INK COLOR of each word—not the word itself.";
+      skipBtn.textContent = "Finish Round";
+
+      renderStroopChoices();
+      renderCurrentStroopTrial();
+      startStroopElapsedTicker();
+    }
+
+    function startStroopElapsedTicker() {
+      clearTimer();
+      state.phaseDurationSec = 90;
+      state.phaseRemainingSec = 90;
+
+      state.timerInterval = setInterval(() => {
+        if (!state.round || state.round.game !== "stroop") {
+          clearTimer();
+          return;
+        }
+        const elapsedSec = (performance.now() - state.round.startTimeMs) / 1000;
+        document.getElementById("roundTimerDisplay").textContent = `${elapsedSec.toFixed(1)}s`;
+        const pct = Math.max(5, Math.min(100, ((30 - state.round.currentIndex) / 30) * 100));
+        document.getElementById("roundProgressBar").style.width = `${pct}%`;
+      }, 100);
+    }
+
+    function renderStroopChoices() {
+      const grid = document.getElementById("stroopChoicesGrid");
+      grid.innerHTML = STROOP_COLORS.map(
+        (c, idx) => `
+          <button
+            type="button"
+            data-color-key="${c.key}"
+            class="stroop-choice-btn py-4 px-4 rounded-2xl font-bold text-sm sm:text-base text-white shadow-lg transition transform active:scale-95 cursor-pointer flex items-center justify-center gap-2 ${c.btnBg}"
+          >
+            <span class="w-5 h-5 rounded-md bg-black/25 text-xs flex items-center justify-center font-extrabold">${idx + 1}</span>
+            <span>${c.label}</span>
+          </button>
+        `
+      ).join("");
+
+      grid.querySelectorAll(".stroop-choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          handleStroopAnswer(btn.getAttribute("data-color-key"));
+        });
+      });
+    }
+
+    function renderCurrentStroopTrial() {
+      if (!state.round || state.round.game !== "stroop") return;
+      const idx = state.round.currentIndex;
+      const total = state.round.trials.length;
+
+      if (idx >= total) {
+        finalizeStroopRound();
+        return;
+      }
+
+      const trial = state.round.trials[idx];
+      const wordEl = document.getElementById("stroopStimulusWord");
+      wordEl.textContent = trial.word;
+      wordEl.style.color = trial.inkHex;
+      wordEl.classList.remove("animate-pop");
+      void wordEl.offsetWidth;
+      wordEl.classList.add("animate-pop");
+
+      document.getElementById("stroopTrialCounter").textContent = `${idx + 1} / ${total}`;
+      document.getElementById("stroopCorrectCounter").textContent = `${state.round.correctCount}`;
+      state.round.trialStartMs = performance.now();
+    }
+
+    function handleStroopAnswer(chosenKey) {
+      if (!state.round || state.round.game !== "stroop") return;
+      const idx = state.round.currentIndex;
+      const trial = state.round.trials[idx];
+      if (!trial) return;
+
+      const rtMs = Math.max(10, performance.now() - state.round.trialStartMs);
+      state.round.reactionTimesMs.push(rtMs);
+
+      const isCorrect = chosenKey === trial.inkKey;
+      const fbEl = document.getElementById("stroopFeedbackPill");
+
+      if (isCorrect) {
+        state.round.correctCount += 1;
+        fbEl.textContent = `✓ ${trial.inkLabel} (${(rtMs / 1000).toFixed(2)}s)`;
+        fbEl.className = "mt-4 h-6 text-xs font-semibold text-emerald-400";
+      } else {
+        fbEl.textContent = `✕ Ink was ${trial.inkLabel} (${(rtMs / 1000).toFixed(2)}s)`;
+        fbEl.className = "mt-4 h-6 text-xs font-semibold text-rose-400";
+      }
+
+      state.round.currentIndex += 1;
+      renderCurrentStroopTrial();
+    }
+
+    function finalizeStroopRound() {
+      if (!state.round || state.round.game !== "stroop") return;
+      clearTimer();
+
+      const totalTrials = state.round.trials.length;
+      const completedTrials = state.round.reactionTimesMs.length;
+      const elapsedSec = Number(
+        Math.max(0.1, (performance.now() - state.round.startTimeMs) / 1000).toFixed(2)
+      );
+      const accuracyPct = Number(((state.round.correctCount / totalTrials) * 100).toFixed(1));
+      const avgRtSec =
+        completedTrials > 0
+          ? Number(
+              (
+                state.round.reactionTimesMs.reduce((acc, v) => acc + v, 0) /
+                completedTrials /
+                1000
+              ).toFixed(2)
+            )
+          : 0;
+
+      const compositeScore = computeStroopCompositeScore(
+        state.round.correctCount,
+        totalTrials,
+        elapsedSec
+      );
+
+      const newRecord = {
+        id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        game: "stroop",
+        timestamp: Date.now(),
+        setId: state.round.setId,
+        setLabel: state.round.setLabel,
+        correctCount: state.round.correctCount,
+        totalTrials,
+        completedTrials,
+        accuracyPct,
+        elapsedSec,
+        avgRtSec,
+        compositeScore
+      };
+
+      state.records.unshift(newRecord);
+      saveRecords(state.records);
+      state.latestRecordId = newRecord.id;
+      state.activeBoardTab = "stroop";
+      state.round = null;
+
+      switchView("results");
+    }
+
+    function quitActiveRound() {
+      clearTimer();
+      state.round = null;
+      showToast("Round ended without saving.", "info");
+      switchView("selector");
+    }
+
+    // =========================================================================
+    // 6. VIEW RENDERING, PODIUM & SHEET PREVIEW
+    // =========================================================================
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.getElementById("viewSelector").classList.toggle("hidden", viewName !== "selector");
+      document.getElementById("viewGame").classList.toggle("hidden", viewName !== "game");
+      document.getElementById("viewResults").classList.toggle("hidden", viewName !== "results");
+
+      if (viewName === "selector") {
+        refreshSelectorUI();
+      } else if (viewName === "results") {
+        refreshResultsView();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function refreshSelectorUI() {
+      const totalRounds = state.records.length;
+      document.getElementById("headerTotalRounds").textContent =
+        `${totalRounds} ${totalRounds === 1 ? "round" : "rounds"} saved`;
+
+      const durations = getMemoryDurations();
+      document.getElementById("cardMemStudySec").textContent = `${durations.study}s`;
+      document.getElementById("cardMemBlankSec").textContent = `${durations.blank}s`;
+      document.getElementById("cardMemRecallSec").textContent = `${durations.recall}s`;
+
+      const stdBtn = document.getElementById("paceStandardBtn");
+      const quickBtn = document.getElementById("paceQuickBtn");
+      const badge = document.getElementById("paceBadge");
+
+      if (state.quickPace) {
+        badge.textContent = "Quick (10s/5s/15s)";
+        badge.className = "text-xs font-semibold text-amber-300";
+        quickBtn.className = "py-2 px-3 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 shadow transition cursor-pointer";
+        stdBtn.className = "py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer";
+      } else {
+        badge.textContent = "Standard (60s/20s/60s)";
+        badge.className = "text-xs font-semibold text-emerald-400";
+        stdBtn.className = "py-2 px-3 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow transition cursor-pointer";
+        quickBtn.className = "py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer";
+      }
+
+      const rankedMem = getRankedRecords(state.records, "memory");
+      const rankedStr = getRankedRecords(state.records, "stroop");
+
+      document.getElementById("bestMemorySummary").textContent = rankedMem.length
+        ? `${rankedMem[0].score} / 12`
+        : "No rounds yet";
+      document.getElementById("bestStroopSummary").textContent = rankedStr.length
+        ? `${rankedStr[0].compositeScore} pts (${rankedStr[0].elapsedSec}s)`
+        : "No rounds yet";
+
+      const banner = document.getElementById("homeRecentBanner");
+      if (totalRounds > 0) {
+        banner.classList.remove("hidden");
+        const latest = state.records[0];
+        const desc =
+          latest.game === "memory"
+            ? `Word Memory (${latest.score}/12 on ${latest.setLabel})`
+            : `Color Attention (${latest.compositeScore} pts • ${latest.correctCount}/${latest.totalTrials} in ${latest.elapsedSec}s on ${latest.setLabel})`;
+        document.getElementById("homeRecentText").textContent =
+          `Last round: ${desc} • ${formatDateTime(latest.timestamp)}`;
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function refreshResultsView() {
+      const totalRounds = state.records.length;
+      document.getElementById("headerTotalRounds").textContent =
+        `${totalRounds} ${totalRounds === 1 ? "round" : "rounds"} saved`;
+
+      const latestRec =
+        state.records.find((r) => r.id === state.latestRecordId) || state.records[0] || null;
+
+      const currentCard = document.getElementById("currentRoundCard");
+      const matchedPanel = document.getElementById("matchedWordsPanel");
+
+      if (latestRec && state.latestRecordId) {
+        currentCard.classList.remove("hidden");
+        document.getElementById("resultSetBadge").textContent = `${latestRec.setLabel} • ${formatDateTime(latestRec.timestamp)}`;
+
+        if (latestRec.game === "memory") {
+          document.getElementById("resultGameLabel").textContent = "Word Memory Round Complete";
+          document.getElementById("resultHeadline").textContent = `Score: ${latestRec.score} / ${latestRec.totalWords} Words`;
+          document.getElementById("resultSubline").textContent =
+            `You matched ${latestRec.score} out of ${latestRec.totalWords} words from ${latestRec.setLabel} (${latestRec.typedCount} word entries typed).`;
+
+          const ranked = getRankedRecords(state.records, "memory");
+          const placed = ranked.find((item) => item.id === latestRec.id);
+          const rankNum = placed ? placed.rank : 1;
+
+          document.getElementById("podiumRankHeadline").textContent =
+            rankNum <= 3
+              ? `${rankNum === 1 ? "🥇" : rankNum === 2 ? "🥈" : "🥉"} ${ordinalSuffix(rankNum)} on Podium`
+              : `#${rankNum} of ${ranked.length} Rounds`;
+          document.getElementById("podiumRankDetail").textContent =
+            rankNum === 1
+              ? "New personal best on your Word Memory podium!"
+              : `Top score to beat: ${ranked[0].score} / 12 (${ranked.length} total Word Memory rounds).`;
+
+          const accPct = ((latestRec.score / latestRec.totalWords) * 100).toFixed(0);
+          document.getElementById("resultMetricsGrid").innerHTML = `
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Words Recalled</div>
+              <div class="text-2xl font-extrabold text-indigo-300 mt-1 tabular-nums">${latestRec.score} / 12</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Recall Accuracy</div>
+              <div class="text-2xl font-extrabold text-emerald-300 mt-1 tabular-nums">${accPct}%</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Words Typed</div>
+              <div class="text-2xl font-extrabold text-white mt-1 tabular-nums">${latestRec.typedCount}</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Podium Rank</div>
+              <div class="text-2xl font-extrabold text-amber-300 mt-1 tabular-nums">#${rankNum}</div>
+            </div>
+          `;
+
+          if (Array.isArray(latestRec.targetWords) && latestRec.targetWords.length > 0) {
+            matchedPanel.classList.remove("hidden");
+            const matchedLower = new Set((latestRec.matchedWords || []).map((w) => w.toLowerCase()));
+            document.getElementById("matchedWordsChips").innerHTML = latestRec.targetWords
+              .map((word) => {
+                const hit = matchedLower.has(word.toLowerCase());
+                return hit
+                  ? `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 capitalize">✓ ${word}</span>`
+                  : `<span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 capitalize">${word}</span>`;
+              })
+              .join("");
+          } else {
+            matchedPanel.classList.add("hidden");
+          }
+        } else {
+          document.getElementById("resultGameLabel").textContent = "Color Attention Round Complete";
+          document.getElementById("resultHeadline").textContent = `Composite Score: ${latestRec.compositeScore} pts`;
+          document.getElementById("resultSubline").textContent =
+            `${latestRec.correctCount}/${latestRec.totalTrials} accurate (${latestRec.accuracyPct}%) in ${latestRec.elapsedSec}s on ${latestRec.setLabel}.`;
+
+          const ranked = getRankedRecords(state.records, "stroop");
+          const placed = ranked.find((item) => item.id === latestRec.id);
+          const rankNum = placed ? placed.rank : 1;
+
+          document.getElementById("podiumRankHeadline").textContent =
+            rankNum <= 3
+              ? `${rankNum === 1 ? "🥇" : rankNum === 2 ? "🥈" : "🥉"} ${ordinalSuffix(rankNum)} on Podium`
+              : `#${rankNum} of ${ranked.length} Rounds`;
+          document.getElementById("podiumRankDetail").textContent =
+            rankNum === 1
+              ? "New personal best on your Color Attention podium!"
+              : `Top score to beat: ${ranked[0].compositeScore} pts (${ranked.length} total Color Attention rounds).`;
+
+          document.getElementById("resultMetricsGrid").innerHTML = `
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Composite Score</div>
+              <div class="text-2xl font-extrabold text-amber-300 mt-1 tabular-nums">${latestRec.compositeScore}</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Accuracy</div>
+              <div class="text-2xl font-extrabold text-emerald-300 mt-1 tabular-nums">${latestRec.correctCount}/30 (${latestRec.accuracyPct}%)</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Total Time</div>
+              <div class="text-2xl font-extrabold text-white mt-1 tabular-nums">${latestRec.elapsedSec}s</div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-xs text-slate-400">Avg / Trial</div>
+              <div class="text-2xl font-extrabold text-sky-300 mt-1 tabular-nums">${latestRec.avgRtSec}s</div>
+            </div>
+          `;
+          matchedPanel.classList.add("hidden");
+        }
+      } else {
+        currentCard.classList.add("hidden");
+      }
+
+      renderPodiumAndSheet(state.activeBoardTab);
+    }
+
+    function renderPodiumAndSheet(boardType) {
+      const memTabBtn = document.getElementById("tabMemoryBoardBtn");
+      const strTabBtn = document.getElementById("tabStroopBoardBtn");
+
+      if (boardType === "memory") {
+        memTabBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition cursor-pointer";
+        strTabBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+      } else {
+        strTabBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition cursor-pointer";
+        memTabBtn.className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition cursor-pointer";
+      }
+
+      const ranked = getRankedRecords(state.records, boardType);
+
+      // Top 3 Podium Cards
+      const podiumGrid = document.getElementById("podiumTopThreeGrid");
+      const slots = [
+        { rank: 1, medal: "🥇", title: "1st Place", border: "border-amber-400/50 bg-amber-500/10" },
+        { rank: 2, medal: "🥈", title: "2nd Place", border: "border-slate-400/40 bg-slate-800/40" },
+        { rank: 3, medal: "🥉", title: "3rd Place", border: "border-orange-500/40 bg-orange-950/20" }
+      ];
+
+      podiumGrid.innerHTML = slots
+        .map((slot) => {
+          const entry = ranked.find((r) => r.rank === slot.rank) || ranked[slot.rank - 1];
+          if (!entry) {
+            return `
+              <div class="rounded-2xl border border-dashed border-slate-800 bg-slate-950/50 p-5 flex flex-col justify-between">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500">${slot.medal} ${slot.title}</div>
+                <div class="text-lg font-bold text-slate-600 mt-3">Open Podium Spot</div>
+                <div class="text-xs text-slate-500 mt-1">Play a round to claim this spot</div>
+              </div>
+            `;
+          }
+
+          const isCurrent = entry.id === state.latestRecordId;
+          const mainScoreText =
+            boardType === "memory"
+              ? `${entry.score} / 12 Words`
+              : `${entry.compositeScore} pts`;
+          const detailText =
+            boardType === "memory"
+              ? `${entry.setLabel} • ${formatDateTime(entry.timestamp)}`
+              : `${entry.correctCount}/30 in ${entry.elapsedSec}s • ${entry.setLabel}`;
+
+          return `
+            <div class="rounded-2xl border ${slot.border} p-5 flex flex-col justify-between relative ${
+              isCurrent ? "ring-2 ring-indigo-400" : ""
+            }">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-200">${slot.medal} ${slot.title}</span>
+                ${
+                  isCurrent
+                    ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500 text-white">Current Round</span>`
+                    : `<span class="text-[11px] text-slate-400">${entry.setLabel}</span>`
+                }
+              </div>
+              <div class="text-2xl font-extrabold text-white mt-3 tabular-nums">${mainScoreText}</div>
+              <div class="text-xs text-slate-300 mt-1">${detailText}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Spreadsheet-style sorted table (Best -> Lowest)
+      const thead = document.getElementById("sheetTableHead");
+      const tbody = document.getElementById("sheetTableBody");
+
+      if (boardType === "memory") {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-4">Rank</th>
+            <th class="py-3 px-4">Score (/12)</th>
+            <th class="py-3 px-4">Accuracy</th>
+            <th class="py-3 px-4">Word Set</th>
+            <th class="py-3 px-4">Words Typed</th>
+            <th class="py-3 px-4">Date & Time</th>
+          </tr>
+        `;
+
+        if (ranked.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-8 px-4 text-center text-slate-400">
+                No Word Memory rounds saved yet. Play a round to populate your sheet!
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = ranked
+            .map((r) => {
+              const isLatest = r.id === state.latestRecordId;
+              const acc = ((r.score / r.totalWords) * 100).toFixed(0);
+              const rankBadge =
+                r.rank === 1 ? "🥇 #1" : r.rank === 2 ? "🥈 #2" : r.rank === 3 ? "🥉 #3" : `#${r.rank}`;
+              return `
+                <tr class="${isLatest ? "bg-indigo-500/15" : "hover:bg-slate-800/40"} transition">
+                  <td class="py-3 px-4 font-bold whitespace-nowrap ${
+                    r.rank <= 3 ? "text-amber-300" : "text-slate-300"
+                  }">
+                    ${rankBadge}
+                    ${isLatest ? `<span class="ml-2 text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-indigo-500 text-white">Current</span>` : ""}
+                  </td>
+                  <td class="py-3 px-4 font-extrabold text-white whitespace-nowrap">${r.score} / ${r.totalWords}</td>
+                  <td class="py-3 px-4 text-emerald-300 font-semibold whitespace-nowrap">${acc}%</td>
+                  <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${r.setLabel}</td>
+                  <td class="py-3 px-4 text-slate-400 whitespace-nowrap">${r.typedCount}</td>
+                  <td class="py-3 px-4 text-slate-400 whitespace-nowrap">${formatDateTime(r.timestamp)}</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-4">Rank</th>
+            <th class="py-3 px-4">Composite Pts</th>
+            <th class="py-3 px-4">Correct / 30</th>
+            <th class="py-3 px-4">Time (s)</th>
+            <th class="py-3 px-4">Avg / Trial</th>
+            <th class="py-3 px-4">Color Set</th>
+            <th class="py-3 px-4">Date & Time</th>
+          </tr>
+        `;
+
+        if (ranked.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="py-8 px-4 text-center text-slate-400">
+                No Color Attention rounds saved yet. Play a round to populate your sheet!
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = ranked
+            .map((r) => {
+              const isLatest = r.id === state.latestRecordId;
+              const rankBadge =
+                r.rank === 1 ? "🥇 #1" : r.rank === 2 ? "🥈 #2" : r.rank === 3 ? "🥉 #3" : `#${r.rank}`;
+              return `
+                <tr class="${isLatest ? "bg-emerald-500/15" : "hover:bg-slate-800/40"} transition">
+                  <td class="py-3 px-4 font-bold whitespace-nowrap ${
+                    r.rank <= 3 ? "text-amber-300" : "text-slate-300"
+                  }">
+                    ${rankBadge}
+                    ${isLatest ? `<span class="ml-2 text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950">Current</span>` : ""}
+                  </td>
+                  <td class="py-3 px-4 font-extrabold text-amber-300 whitespace-nowrap">${r.compositeScore}</td>
+                  <td class="py-3 px-4 text-white font-semibold whitespace-nowrap">${r.correctCount}/30 (${r.accuracyPct}%)</td>
+                  <td class="py-3 px-4 text-slate-200 whitespace-nowrap">${r.elapsedSec}s</td>
+                  <td class="py-3 px-4 text-sky-300 whitespace-nowrap">${r.avgRtSec}s</td>
+                  <td class="py-3 px-4 text-slate-300 whitespace-nowrap">${r.setLabel}</td>
+                  <td class="py-3 px-4 text-slate-400 whitespace-nowrap">${formatDateTime(r.timestamp)}</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+      }
+    }
+
+    function buildCsvTextForBoard(boardType) {
+      const ranked = getRankedRecords(state.records, boardType);
+      if (boardType === "memory") {
+        const lines = ["Rank,Score,OutOf,AccuracyPct,WordSet,WordsTyped,Timestamp"];
+        ranked.forEach((r) => {
+          const acc = ((r.score / r.totalWords) * 100).toFixed(1);
+          lines.push(`${r.rank},${r.score},${r.totalWords},${acc},"${r.setLabel}",${r.typedCount},"${new Date(r.timestamp).toISOString()}"`);
+        });
+        return lines.join("\n");
+      } else {
+        const lines = ["Rank,CompositeScore,Correct,TotalTrials,AccuracyPct,TimeSec,AvgTrialSec,ColorSet,Timestamp"];
+        ranked.forEach((r) => {
+          lines.push(`${r.rank},${r.compositeScore},${r.correctCount},${r.totalTrials},${r.accuracyPct},${r.elapsedSec},${r.avgRtSec},"${r.setLabel}","${new Date(r.timestamp).toISOString()}"`);
+        });
+        return lines.join("\n");
+      }
+    }
+
+    function copyCsvToClipboard(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (_) {
+        copied = false;
+      }
+      document.body.removeChild(textarea);
+      return copied;
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById("toastClose").addEventListener("click", hideToast);
+
+    document.getElementById("navHomeBtn").addEventListener("click", () => {
+      clearTimer();
+      state.round = null;
+      switchView("selector");
+    });
+
+    document.getElementById("navBoardBtn").addEventListener("click", () => {
+      clearTimer();
+      state.round = null;
+      switchView("results");
+    });
+
+    document.getElementById("openBoardFromHomeBtn").addEventListener("click", () => {
+      switchView("results");
+    });
+
+    document.getElementById("paceStandardBtn").addEventListener("click", () => {
+      state.quickPace = false;
+      refreshSelectorUI();
+    });
+
+    document.getElementById("paceQuickBtn").addEventListener("click", () => {
+      state.quickPace = true;
+      refreshSelectorUI();
+    });
+
+    document.getElementById("startMemoryBtn").addEventListener("click", startMemoryRound);
+    document.getElementById("startStroopBtn").addEventListener("click", startStroopRound);
+
+    document.getElementById("memDoneStudyingBtn").addEventListener("click", () => {
+      if (state.round && state.round.game === "memory" && state.round.phase === "study") {
+        enterMemoryPhase("blank", getMemoryDurations().blank);
+      }
+    });
+
+    document.getElementById("skipPhaseBtn").addEventListener("click", () => {
+      if (!state.round) return;
+      if (state.round.game === "memory") {
+        advanceMemoryPhase();
+      } else if (state.round.game === "stroop") {
+        finalizeStroopRound();
+      }
+    });
+
+    document.getElementById("quitRoundBtn").addEventListener("click", quitActiveRound);
+
+    document.getElementById("recallInput").addEventListener("input", (e) => {
+      const tokens = (e.target.value || "")
+        .toLowerCase()
+        .replace(/[^a-z\s-]/g, " ")
+        .split(/[\s,]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      document.getElementById("liveWordCount").textContent = String(tokens.length);
+    });
+
+    document.getElementById("submitRecallBtn").addEventListener("click", finalizeMemoryRound);
+
+    // Next-round buttons on results view
+    document.getElementById("nextPlayMemoryBtn").addEventListener("click", startMemoryRound);
+    document.getElementById("nextPlayStroopBtn").addEventListener("click", startStroopRound);
+    document.getElementById("nextBackSelectorBtn").addEventListener("click", () => {
+      switchView("selector");
+    });
+
+    // Board tab switching
+    document.getElementById("tabMemoryBoardBtn").addEventListener("click", () => {
+      state.activeBoardTab = "memory";
+      renderPodiumAndSheet("memory");
+    });
+
+    document.getElementById("tabStroopBoardBtn").addEventListener("click", () => {
+      state.activeBoardTab = "stroop";
+      renderPodiumAndSheet("stroop");
+    });
+
+    document.getElementById("copySheetCsvBtn").addEventListener("click", () => {
+      const csv = buildCsvTextForBoard(state.activeBoardTab);
+      const ok = copyCsvToClipboard(csv);
+      if (ok) {
+        showToast("Copied sorted sheet rows as CSV.", "success");
+      } else {
+        showToast("Could not copy CSV automatically in this browser.", "warn");
+      }
+    });
+
+    // Two-click safe clear without window.confirm
+    let clearConfirmArmed = false;
+    let clearConfirmTimer = null;
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      const btn = document.getElementById("clearHistoryBtn");
+      if (!clearConfirmArmed) {
+        clearConfirmArmed = true;
+        btn.textContent = "Click Again to Confirm Clear";
+        btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer";
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(() => {
+          clearConfirmArmed = false;
+          btn.textContent = "Clear Saved Scores";
+          btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-950/50 hover:bg-rose-900/60 text-rose-200 border border-rose-800/60 transition cursor-pointer";
+        }, 4000);
+      } else {
+        clearTimeout(clearConfirmTimer);
+        clearConfirmArmed = false;
+        btn.textContent = "Clear Saved Scores";
+        btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-950/50 hover:bg-rose-900/60 text-rose-200 border border-rose-800/60 transition cursor-pointer";
+        state.records = [];
+        state.latestRecordId = null;
+        saveRecords([]);
+        refreshResultsView();
+        showToast("Saved score history cleared.", "info");
+      }
+    });
+
+    // Keyboard shortcuts 1-4 during active Stroop round
+    document.addEventListener("keydown", (e) => {
+      if (state.activeView !== "game" || !state.round || state.round.game !== "stroop") return;
+      const keyMap = { "1": "RED", "2": "BLUE", "3": "GREEN", "4": "YELLOW" };
+      if (keyMap[e.key]) {
+        e.preventDefault();
+        handleStroopAnswer(keyMap[e.key]);
+      }
+    });
+
+    // Initial render
+    refreshSelectorUI();
+  </script>
+</body>
+</html>
